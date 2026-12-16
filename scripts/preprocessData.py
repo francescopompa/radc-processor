@@ -41,6 +41,8 @@ def main():
     parser.add_argument("-j","--nJobs",type=int,
                         default=-1, 
                         help='Sets the maximal number of jobs in parallel')
+    parser.add_argument("-c","--cluster", action="store_true", default=False,
+                        help="It adds the cluster numbers to the output files. It is used for cluster analysis.")
 
     parser.print_help()
 
@@ -50,6 +52,7 @@ def main():
     Parameters.gain = args['gain']
     Parameters.match_pulse_maximum = args['matchMaximum']
     Parameters.RE_threshold = args['threshold']
+    Parameters.add_cluster_numbers = args['cluster']
     
     if args['absolute'] is not None and args['relative'] is not None:
         print('Impossible to set relative and absolute path of the directory at the same time.')

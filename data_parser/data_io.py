@@ -60,6 +60,7 @@ def findAccidentalCoincidencesTriggerRegion(df):
     The parameters can be customized in data_parser.Parameters.
     """
     tmp = df[np.abs(df.PulseTime_us) < Parameters.limit_trigger_region_us]
+    tmp = tmp[tmp.Channel_number != Parameters.BGO_channel]
     grouped_df = tmp.groupby('Event_ID')
     times_max = grouped_df['PulseTime_us'].agg('max') / 0.016
     times_min = grouped_df['PulseTime_us'].agg('min') / 0.016
@@ -84,6 +85,9 @@ def reorderEventIDs(series):
         consecutive_list[i] = counter
 
     return consecutive_list.astype(int)
+
+
+    
 
 def clusterClassification(times):
     '''
@@ -163,9 +167,17 @@ def preprocessDataframe(df: pd.DataFrame, TimeWindow=Parameters.TimeWindow, Post
     df = df.drop(columns=['Snippet_index', 'BoxcarSum', 'Snippet_count',
                 'trigger_IDs', 'PulsePileUpFlag'], errors='ignore')
 
-    # findAccidentalCoincidencesTriggerRegion(df)
-
     df.loc[:,'PulseTime_us'] = np.round(df['PulseTime_us'],3)
+
+    findAccidentalCoincidencesTriggerRegion(df)
+
+    df = df.sort_values(['Event_ID', 'PulseTime_us']).reset_index(drop=True)
+
+    df.loc[:,'inTriggerRegion'] = False
+    df.loc[df.PulseTime_us.between(-Parameters.limit_trigger_region_us, Parameters.limit_trigger_region_us), 'inTriggerRegion'] = True
+    if Parameters.add_cluster_numbers:
+        df.loc[:,'clusterNumber'] = df.groupby('Event_ID')[['PulseTime_us','Channel_number']].apply(getClusterNumber).reset_index(drop=True)
+
     df = df.sort_values(['Event_ID', 'PulseTime_us']).reset_index(drop=True)
 
     return df
@@ -439,7 +451,7 @@ def compactDataframe(df: pd.DataFrame) -> pd.DataFrame:
     columns = ['AreaOverHeightPass', 'MaximumIndex', 'PulseHeight', 'PulseWidth', 'PulseAreaADCC',
                'PulseStart', 'PulseEnd', 'BaselineADCC', 'Channel_number', 'BoxcarSum', 'Timedelta_samples',
                'Snippet_index', 'min', 'max', 'PulseWaveform', 'ApproxEnergy_keVee', 'PulseTime_us',
-               'preprocessingFlags', 'trigger_IDs', 'DistanceDuplicatePulse', 'RMS', 'RE', 'PulseFlag', 'AveragePulsePass', 'PulsePileUpFlag','Charge_keV','Charge','MaxIndex','deltaT_us','samples','IsPulse','Baseline'] 
+               'preprocessingFlags', 'trigger_IDs', 'DistanceDuplicatePulse', 'RMS', 'RE', 'PulseFlag', 'AveragePulsePass', 'PulsePileUpFlag','Charge_keV','Charge','MaxIndex','deltaT_us','samples','IsPulse','Baseline','inTriggerRegion','clusterNumber'] 
     tmp = df.groupby('Event_ID')[[c for c in columns if c in df.columns]].agg(
         list).reset_index(drop=True)
     tmp2 = df.groupby('Event_ID')[[c for c in df.columns if c not in columns and c in df.columns]].agg(
@@ -598,7 +610,7 @@ def getClusterTimes(df, neutronThresholds=[0,50,100],clusterEnergyFunction = np.
 
     
     if len(times) == 0:
-        return clusters, energies_list, sumEnergyDictionaries
+        return clusters, energies_list, sumEnergyDictionaries, clusterMultiplicities
 
     current_cluster_times = [times[0]]
     current_cluster_energies = [energies[0]]
@@ -646,6 +658,35 @@ def getClusterTimes(df, neutronThresholds=[0,50,100],clusterEnergyFunction = np.
         
     return clusters, energies_list, sumEnergyDictionaries, clusterMultiplicities
 
+def getClusterTimesSimple(df):
+    """Return only the cluster times identified in ``df``."""
+    times = np.asarray(df.PulseTime_us)
+    if len(times) == 0:
+        return []
+
+    max_gap = 5 * 0.016
+    clusters = []
+    current_cluster = [times[0]]
+
+    for time in times[1:]:
+        if time - current_cluster[-1] <= max_gap:
+            current_cluster.append(time)
+        else:
+            if current_cluster[-1] - current_cluster[0] > max_gap:
+                clusters.extend([current_cluster[0], current_cluster[-1]])
+            else:
+                clusters.append(np.mean(current_cluster))
+            current_cluster = [time]
+
+    if current_cluster[-1] - current_cluster[0] > max_gap:
+        clusters.extend([current_cluster[0], current_cluster[-1]])
+    else:
+        clusters.append(np.mean(current_cluster))
+    return clusters
+
+
+
+
 def getSumEnergyDictionary(energies,neutronThresholds=[0,50,100]):
     sumEnergy = {}
     for E_thr_n in neutronThresholds:
@@ -666,3 +707,17 @@ def applyDeadTimeCut(df: pd.DataFrame, TimeWindow = Parameters.TimeWindow) -> pd
     mask = (group_counts == 1)
     eventsToSave = df[mask].Event_ID.unique()
     return df[df.Event_ID.isin(eventsToSave)].reset_index(drop=True)
+
+
+def getClusterNumber(df):
+    df.loc[:,'clusterNumber'] = -1
+    df.loc[df.PulseTime_us.between(-Parameters.limit_trigger_region_us, Parameters.limit_trigger_region_us), 'clusterNumber'] = 0
+    cut_BGO_trigger_region = (df.Channel_number == Parameters.BGO_channel) | (df.PulseTime_us.between(-Parameters.limit_trigger_region_us, Parameters.limit_trigger_region_us))
+    clusters = getClusterTimesSimple(df[~cut_BGO_trigger_region])
+    for i in range(len(clusters)):
+        df.loc[~cut_BGO_trigger_region & df.PulseTime_us.between(clusters[i]-Parameters.min_distance_clusters*0.016/2,clusters[i]+Parameters.min_distance_clusters*0.016/2), 'clusterNumber'] = i+1
+
+    return df['clusterNumber']
+    
+
+    
