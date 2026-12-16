@@ -1,8 +1,26 @@
 from pandas import read_csv
 from pathlib import Path
-from scipy.interpolate import interp1d
+from scipy.interpolate import interp1d, BSpline, PPoly
 import numpy as np
-import pickle
+
+def load_table(path):
+    """Load a version-independent .npz made by convert_pickles.py."""
+    with np.load(path, allow_pickle=False) as d:
+        kind = str(d['__type__'])
+        if kind == 'array':
+            return d['data']
+        if kind == 'interp1d':
+            fv = d['fill_value']
+            fv = str(fv) if fv.dtype.kind == 'U' else (float(fv) if fv.size == 1 else tuple(fv))
+            return interp1d(d['x'], d['y'], kind=str(d['kind']), axis=int(d['axis']),
+                            bounds_error=bool(d['bounds_error']), fill_value=fv)
+        if kind == 'bspline':
+            t, k = d['t'], int(d['k'])
+            return BSpline(t, d['c'][:len(t) - k - 1], k, extrapolate=bool(d['extrapolate']))
+        if kind == 'ppoly':
+            return PPoly(d['c'], d['x'], extrapolate=bool(d['extrapolate']))
+        raise ValueError(f'unknown table type {kind!r} in {path}')
+
 
 directory = Path(__file__).parent / 'tables'
 
@@ -13,29 +31,24 @@ else:
 
 match_pulse_maximum = False
 add_old_columns = False
+add_cluster_numbers = False
 limit_trigger_region_us = 0.1
 max_distance_accidental_coincidence = 2 #included
 flag_dictionary = {'s': 10, 'b': 1, 'p': 10000, 'n': 0, 'u': 0, 'd': 100, 't': 1000}
 
 # BGO pulse finding parameters
 BGO_channel = 36
-with open(directory / 'BGOAveragePulse.pickle', 'rb') as f:
-    BGO_average_pulse = pickle.load(f) 
-with open(directory / 'normFunctionBGO.pickle', 'rb') as f:
-    BGO_norm_function = pickle.load(f) 
+BGO_average_pulse = load_table(directory / 'BGOAveragePulse.npz')
+BGO_norm_function = load_table(directory / 'normFunctionBGO.npz')
 BGO_RE_threshold = 2.5 
 BGO_average_pulse_cut = BGO_average_pulse[1:]
 
 # standard pulses
-with open(directory / 'average_pulse.pickle', 'rb') as f:
-    average_pulse = pickle.load(f) 
-with open(directory / 'average_pulse_ch0_to_7.pickle', 'rb') as f:
-    average_pulse_ch0_to_7 = pickle.load(f) 
-with open(directory / 'average_pulse_ch8_to_36.pickle', 'rb') as f:
-    average_pulse_ch8_to_36 = pickle.load(f) 
+average_pulse = load_table(directory / 'average_pulse.npz')
+average_pulse_ch0_to_7 = load_table(directory / 'average_pulse_ch0_to_7.npz')
+average_pulse_ch8_to_36 = load_table(directory / 'average_pulse_ch8_to_36.npz')
 # IMPORTANT: this is used only for saturated pulses
-with open(directory / 'normFunction.pickle', 'rb') as f:
-    norm_function = pickle.load(f) 
+norm_function = load_table(directory / 'normFunction.npz')
 interpolatedAveragePulse = interp1d(np.arange(len(average_pulse)-1), average_pulse[1:], kind='cubic', bounds_error=False, fill_value=0)
 interpolatedAveragePulse_ch0_to_7 = interp1d(np.arange(len(average_pulse_ch0_to_7)-1), average_pulse_ch0_to_7[1:], kind='cubic', bounds_error=False, fill_value=0)
 interpolatedAveragePulse_ch8_to_36 = interp1d(np.arange(len(average_pulse_ch8_to_36)-1), average_pulse_ch8_to_36[1:], kind='cubic', bounds_error=False, fill_value=0)
