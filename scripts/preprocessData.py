@@ -91,6 +91,9 @@ def main():
 
     subdirectories = [x[0] for x in os.walk(baseDir)]
     n_jobs = args['nJobs']
+    if "SLURM_JOB_ID" not in os.environ and "PBS_JOBID" not in os.environ:
+        n_jobs = min(len(namefiles), 4)
+    
     begin = time()
 
     for s in subdirectories:
@@ -114,9 +117,6 @@ def main():
                     print(
                         f'Warning: All binaries for {j} were empty. Continuing with next json')
                     continue
-
-                if "SLURM_JOB_ID" not in os.environ or "PBS_JOBID" not in os.environ:
-                    n_jobs = min(len(namefiles), 4)
 
                 outDir = s
                 if args['output'] is not None:
