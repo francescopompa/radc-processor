@@ -4,6 +4,7 @@ import scipy as sp
 import pandas as pd
 import numpy as np
 from scipy.optimize import minimize_scalar
+from data_parser.energyCalibration_highEnergy import area_adcc_to_kev_lin_quad_lin
 
 
 def find_first_n_less(min_value, vector, n):
@@ -327,18 +328,20 @@ def energyConversion(charge, channel, height, gain=Parameters.gain):
     otherwise it uses the linear fits.
     '''
     E_keV = (charge + 169.3)/16.20 
-    if channel == Parameters.BGO_channel:
-        return -1 
     try:
+        if channel == Parameters.BGO_channel:
+            return -1 
         rescalingFactor = Parameters.rescalingFactors[channel] 
+        if gain == 'matched' or gain == 'matched_v2':
+            return E_keV * rescalingFactor
+        elif gain == 'matched_v3_legacy':
+            return charge * Parameters.slope[channel] + Parameters.constant[channel]
+        elif gain == 'matched_v3':
+            return area_adcc_to_kev_lin_quad_lin(charge,channel)
+        else:
+            return E_keV / gain * 2e6
     except:
-        return charge * Parameters.slope[10] + Parameters.constant[10]
-    if gain == 'matched' or gain == 'matched_v2':
-        return E_keV * rescalingFactor
-    elif gain == 'matched_v3':
-        return charge * Parameters.slope[channel] + Parameters.constant[channel]
-    else:
-        return E_keV / gain * 2e6
+        return 0
 
 
 def ADC_to_mV_conversion(PulseWaveform, channel):
