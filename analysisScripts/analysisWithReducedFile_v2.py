@@ -18,12 +18,12 @@ from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
  
-from data_parser.Parameters import birksFunction
+from data_parser.Parameters import birksFunction, storage_directory
  
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
-STORAGE_DIR = Path('/nfs/almond/ALMOND/')
+STORAGE_DIR = Path(f'{storage_directory}/nfs/ALMOND/')
 IMAGE_ROOT = Path('/users/p/pompafra/ALMOND/neutronBackground/images')  # PERSONALIZE: where the plots are stored
 DEFAULT_FOLDER = 'neutronBackground_HallC'
  
