@@ -12,7 +12,7 @@ from data_parser import Parameters
 
 
 mode = 'AmB'
-storageDir = '/nfs/almond/'
+storageDir = Parameters.storage_directory
 folder = 'FNG/AmB_140cm/'
 triggerThresholds = [4000]
 neutronThresholds = [0, 30, 40, 50, 60, 90, 120, 150]

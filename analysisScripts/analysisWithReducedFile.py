@@ -8,6 +8,7 @@ from data_parser.Parameters import birksFunction
 from data_parser.plotting import increaseTextSize
 import os
 from pathlib import Path
+from data_parser import Parameters
 
 
 def birksLawSum(energies,birksFunction):
@@ -18,7 +19,7 @@ def birksLawSum(energies,birksFunction):
 
 start = time()
 
-storageDir = '/nfs/almond/ALMOND/'
+storageDir = f'{Parameters.storage_directory}/ALMOND/'
 folder = 'neutronBackground_HallC'
 energyColumn = 'ScaledEnergy_keVee'
 conversionToNcm2s = 9.16

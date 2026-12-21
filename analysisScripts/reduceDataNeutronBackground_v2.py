@@ -20,6 +20,7 @@ from data_parser.data_io import (
     reorderEventIDs,
 )
 from udp_receiver.receiver_class import convert_seconds
+from data_parser import Parameters
 
 # ---------------------------------------------------------------------------
 # Memory strategy
@@ -41,7 +42,7 @@ from udp_receiver.receiver_class import convert_seconds
 # reduced columns, the final reduced output) instead of the entire dataset.
 # ---------------------------------------------------------------------------
 
-storageDir = '/nfs/almond/ALMOND/'
+storageDir = f'{Parameters.storage_directory}/ALMOND/'
 
 sumChannelThreshold = 3000
 withEnergyCorrection = True

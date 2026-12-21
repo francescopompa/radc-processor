@@ -11,6 +11,7 @@ from time import time, mktime
 from datetime import datetime
 from scipy.signal import find_peaks
 import matplotlib
+from data_parser import Parameters
 
 def increaseTextSize():
     matplotlib.rcParams.update({
@@ -113,7 +114,7 @@ def periodicGammaCalibration(folder = 'neutronBackground_HallC' ):
     saveFigures = True
     threshold_percentage = 1
     min_distance_minima = 20
-    baseDir = '/nfs/almond/ALMOND/'
+    baseDir = f'{Parameters.storage_directory}/ALMOND/'
     gammaDir = f'{baseDir}/{folder}/gammaCalibration/'
     imageDir = f'{gammaDir}/gammaCalibrationResults/'
     p = Path(imageDir)

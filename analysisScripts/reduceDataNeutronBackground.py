@@ -11,11 +11,12 @@ import gc
 import traceback
 from analysisScripts.periodicGammaCalibration import periodicGammaCalibration
 from argparse import ArgumentParser
+from data_parser import Parameters
 
 # TO DO: rewrite it to use less RAM
 
 
-storageDir = '/nfs/almond/ALMOND/'
+storageDir = f'{Parameters.storage_directory}/ALMOND/'
 
 
 
